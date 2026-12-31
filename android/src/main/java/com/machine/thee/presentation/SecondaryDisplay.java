@@ -3,6 +3,7 @@ package com.machine.thee.presentation;
 import android.annotation.SuppressLint;
 import android.app.Presentation;
 import android.content.Context;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,7 +23,7 @@ import java.io.IOException;
 
 public class SecondaryDisplay extends Presentation {
 
-  CapacitorPresentationPlugin capPlugin = new CapacitorPresentationPlugin();
+  CapacitorPresentationPlugin capPlugin;
   private MyWebServer webServer;
   protected String url = "";
   protected String video = "";
@@ -31,9 +32,9 @@ public class SecondaryDisplay extends Presentation {
 
   private Context outerContext;
 
-  public SecondaryDisplay(Context outerContext, Display display) {
+  public SecondaryDisplay(Context outerContext, Display display, CapacitorPresentationPlugin capPlugin) {
     super(outerContext, display);
-    this.outerContext = outerContext;
+    this.capPlugin = capPlugin;
   }
 
   @Override
@@ -64,7 +65,6 @@ public class SecondaryDisplay extends Presentation {
   @SuppressLint("SetJavaScriptEnabled")
   private void startWebView(OpenType type, Object data) {
     if (webView != null) {
-//      webView.addJavascriptInterface(new MessageEvents(data), "presentationCapacitor");
       WebSettings webSettings = webView.getSettings();
       webSettings.setJavaScriptEnabled(true);
       webSettings.setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -74,7 +74,18 @@ public class SecondaryDisplay extends Presentation {
       webSettings.setAllowFileAccess(true);
       webSettings.setMediaPlaybackRequiresUserGesture(false);
       webSettings.setJavaScriptCanOpenWindowsAutomatically(true);
+      webView.setBackgroundColor(Color.BLACK);
       webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+
+      webView.addJavascriptInterface(new Object() {
+        @android.webkit.JavascriptInterface
+        public void sendMessage(String json) {
+          try {
+            JSObject data = JSObject.fromJSONObject(new org.json.JSONObject(json));
+            capPlugin.notifyListener(capPlugin.ON_MESSAGE_EVENT, data);
+          } catch (Exception e) { e.printStackTrace(); }
+        }
+      }, "sendToPresentationCapacitor");
 
       String path = url;
 
@@ -110,7 +121,6 @@ public class SecondaryDisplay extends Presentation {
 
   public void sendMessage(JSObject jsonData) {
     webView.post(() -> {
-      capPlugin.notifyListener(capPlugin.ON_MESSAGE_EVENT, jsonData);
       webView.evaluateJavascript("javascript:window.receiveFromPresentationCapacitor(" + jsonData.toString() + ")", null);
     });
   }
