@@ -114,7 +114,7 @@ public class CapacitorPresentationPlugin extends Plugin {
         presentationDisplays = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
         if (presentationDisplays.length > 0) {
           Log.d("presentationDisplays", String.valueOf(presentationDisplays[0]));
-          display = new SecondaryDisplay(getContext(), presentationDisplays[0]);
+          display = new SecondaryDisplay(getContext(), presentationDisplays[0], this);
           // Callback ile sonucu döndür
           callback.onDisplayReady(display);
         }
@@ -136,34 +136,26 @@ public class CapacitorPresentationPlugin extends Plugin {
     notifyListeners(FAIL_CALL_BACK, response, true);
   }
 
-  public void notifyListener(String tag,JSObject jsObject) {
+  public void notifyListener(String tag, JSObject jsObject) {
     notifyListeners(tag, jsObject, true);
   }
 
   @PluginMethod
   public void sendMessage(PluginCall call) {
-      if(display != null) {
-        display.sendMessage(call.getObject("data"));
-      }
-
+    if (display != null) display.sendMessage(call.getObject("data"));
   }
 
   @PluginMethod
   public void getDisplays(PluginCall call) {
-
     displayManager = (DisplayManager) getActivity().getSystemService(Context.DISPLAY_SERVICE);
     JSObject response = new JSObject();
     int displays = 0;
 
     if (displayManager != null) {
-
       presentationDisplays = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
       displays = presentationDisplays.length;
-
     }
     response.put("displays", displays);
     call.resolve(response);
   }
-
-
 }
